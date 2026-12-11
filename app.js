@@ -5,12 +5,16 @@
 
 const STORAGE_KEY = 'hrmpro_data_v1';
 const SOURCE_KEY = 'hrmpro_sources_v1';
+const AUTH_KEY = 'hrmpro_auth_v1';
+const SESSION_KEY = 'hrmpro_session_v1';
 const EMP_SOURCE_ID = 'source_employees';
 const ATT_SOURCE_ID = 'source_attendance';
 const EXCEL_SOURCE_ID = 'excel';
 const EXCEL_HANDLE_ID = 'live_excel';
 const HAD_SAVED_DATA = (()=>{ try{ return !!localStorage.getItem(STORAGE_KEY); }catch(err){ return false; } })();
 const PAGE_SIZE = 8;
+
+const DEFAULT_ADMIN = { username: 'admin', password: 'admin123', name: 'Admin HRD', role: 'admin' };
 
 /* ---------- Data awal (demo) ---------- */
 const seed = {
@@ -153,6 +157,91 @@ let state = {
   evalSearch: '', evalStatus: '',
   detailEmpId: null, detailTab: 'profil', detailOpen: false
 };
+
+let auth = {
+  session: loadSession(),
+  pending: null // {role:'employee', nip, name, mustChange}
+};
+
+function loadSession(){
+  try{ const raw = localStorage.getItem(SESSION_KEY); return raw ? JSON.parse(raw) : null; }
+  catch(err){ return null; }
+}
+function saveSession(session){
+  try{
+    if(session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    else localStorage.removeItem(SESSION_KEY);
+  }catch(err){ console.warn('Gagal simpan session', err); }
+}
+function loadAuthStore(){
+  try{ const raw = localStorage.getItem(AUTH_KEY); const v = raw ? JSON.parse(raw) : {}; return v && typeof v==='object' ? v : {}; }
+  catch(err){ return {}; }
+}
+function saveAuthStore(store){
+  try{ localStorage.setItem(AUTH_KEY, JSON.stringify(store||{})); }
+  catch(err){ console.warn('Gagal simpan auth', err); }
+}
+function nipKey(nip){ return String(nip||'').trim().toLowerCase(); }
+function findEmployeeByNip(nip){
+  const k = nipKey(nip);
+  return data.employees.find(e=> nipKey(e.nip) === k) || null;
+}
+function ensureAuthForEmployee(emp){
+  if(!emp || !String(emp.nip||'').trim()) return null;
+  const store = loadAuthStore();
+  const k = nipKey(emp.nip);
+  if(!store[k]){
+    store[k] = { nip: String(emp.nip).trim(), password: String(emp.nip).trim(), mustChange: true, updatedAt: new Date().toISOString() };
+    saveAuthStore(store);
+  }else{
+    if(store[k].nip !== String(emp.nip).trim()){ store[k].nip = String(emp.nip).trim(); saveAuthStore(store); }
+  }
+  return store[k];
+}
+function syncAuthStoreWithEmployees(){
+  const store = loadAuthStore();
+  let changed = false;
+  data.employees.forEach(emp=>{
+    const k = nipKey(emp.nip);
+    if(!k) return;
+    if(!store[k]){ store[k] = { nip: String(emp.nip).trim(), password: String(emp.nip).trim(), mustChange: true, updatedAt: new Date().toISOString() }; changed = true; }
+  });
+  if(changed) saveAuthStore(store);
+}
+function verifyLogin(username, password){
+  const u = String(username||'').trim();
+  const p = String(password||'');
+  if(!u || !p) return { ok:false, message:'NIP/username dan password wajib diisi.' };
+  if(u.toLowerCase() === DEFAULT_ADMIN.username.toLowerCase()){
+    if(p === DEFAULT_ADMIN.password) return { ok:true, role:'admin', name: DEFAULT_ADMIN.name, nip: 'ADMIN' };
+    return { ok:false, message:'Password admin salah.' };
+  }
+  const emp = findEmployeeByNip(u);
+  if(!emp) return { ok:false, message:'NIP tidak ditemukan di database karyawan.' };
+  const rec = ensureAuthForEmployee(emp);
+  if(String(p) !== String(rec.password||'')) return { ok:false, message:'Password salah. Password awal adalah NIP Anda (sebelum diganti).' };
+  return { ok:true, role:'employee', nip: emp.nip, name: emp.name, mustChange: !!rec.mustChange, employeeId: emp.id };
+}
+function setEmployeePassword(nip, newPassword){
+  const emp = findEmployeeByNip(nip);
+  if(!emp) throw new Error('Karyawan tidak ditemukan.');
+  const store = loadAuthStore();
+  const k = nipKey(emp.nip);
+  store[k] = { nip: String(emp.nip).trim(), password: String(newPassword), mustChange: false, updatedAt: new Date().toISOString() };
+  saveAuthStore(store);
+  return store[k];
+}
+function currentEmployee(){
+  if(!auth.session || auth.session.role !== 'employee') return null;
+  return data.employees.find(e=>nipKey(e.nip)===nipKey(auth.session.nip)) || null;
+}
+function isAdmin(){ return !!(auth.session && auth.session.role === 'admin'); }
+function isLoggedIn(){ return !!auth.session && (isAdmin() || !!currentEmployee()); }
+function canAccessPage(page){
+  if(!isLoggedIn()) return false;
+  if(isAdmin()) return true;
+  return page === 'dashboard';
+}
 restoreSourceState();
 let pendingImport = null;
 let pendingImportFile = null;
@@ -576,6 +665,10 @@ const pageInfo = {
 };
 function navigate(page){
   if(!pageInfo[page]) return;
+  if(isLoggedIn() && !canAccessPage(page)){
+    toast('Akses halaman ini khusus admin.', 'warning');
+    page = 'dashboard';
+  }
   state.page = page;
   state.detailOpen = false;
   $$('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.page===page));
@@ -592,8 +685,92 @@ window.addEventListener('hashchange', ()=>{
   if(p && p!==state.page) navigate(p);
 });
 
+/* ---------- Auth UI ---------- */
+function showAuth(mode='login'){
+  const screen = $('#authScreen'); const app = $('#app');
+  if(screen) screen.style.display = 'flex'; if(app) app.style.display = 'none';
+  const loginForm = $('#loginForm'); const changeForm = $('#changePasswordForm');
+  $('#loginError')?.classList.remove('show'); $('#changePasswordError')?.classList.remove('show');
+  if(mode==='change'){
+    if(loginForm) loginForm.style.display = 'none'; if(changeForm) changeForm.style.display = 'block';
+    $('#authTitle').textContent = 'Ganti Password Wajib';
+    $('#authSubtitle').textContent = 'Password awal adalah NIP Anda. Buat password baru sebelum masuk ke dashboard.';
+  }else{
+    if(loginForm) loginForm.style.display = 'block'; if(changeForm) changeForm.style.display = 'none';
+    $('#authTitle').textContent = 'Masuk ke HRM Pro';
+    $('#authSubtitle').textContent = 'Gunakan NIP sebagai nama pengguna. Password awal adalah NIP Anda.';
+  }
+}
+function showApp(){ const s=$('#authScreen'); const a=$('#app'); if(s) s.style.display='none'; if(a) a.style.display=''; }
+function authError(id,msg){ const el=$('#'+id); if(!el) return; el.textContent=msg; el.classList.toggle('show', !!msg); }
+function initialsOf(name){ return String(name||'US').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('') || 'US'; }
+function applyRoleNav(){
+  const adminOnly = new Set(['employees','departments','allowances','leaves','attendance','documents','trainings','histories','evaluations','settings']);
+  $$('.nav-item[data-page]').forEach(btn=>{ const p=btn.dataset.page; btn.style.display = (!isAdmin() && adminOnly.has(p)) ? 'none' : ''; });
+  $$('.nav-label').forEach(l=>{ if(l.textContent.includes('PENGATURAN')) l.style.display = isAdmin() ? '' : 'none'; });
+  const settingsNav = document.querySelector('.nav-item[data-page="settings"]')?.closest('nav');
+  if(settingsNav) settingsNav.style.display = isAdmin() ? '' : 'none';
+  const gs = $('#globalSearch')?.closest('.topbar-search'); if(gs) gs.style.display = isAdmin() ? '' : 'none';
+  const notif = $('#notifBtn'); if(notif) notif.style.display = isAdmin() ? '' : 'none';
+}
+function applySessionUI(){
+  if(!isLoggedIn()){ showAuth('login'); return false; }
+  showApp();
+  const emp = currentEmployee();
+  const name = isAdmin() ? (auth.session.name||'Admin HRD') : (emp?.name || auth.session.name || 'Karyawan');
+  const role = isAdmin() ? 'Administrator' : (emp?.position ? `Karyawan - ${emp.position}` : 'Karyawan');
+  const ini = initialsOf(name);
+  $('#sidebarName').textContent = name; $('#sidebarRole').textContent = role;
+  $('#topbarUserName').textContent = name; $('#sidebarAvatar').textContent = ini; $('#topbarAvatar').textContent = ini;
+  document.body.classList.toggle('role-employee', !isAdmin());
+  document.body.classList.toggle('role-admin', isAdmin());
+  applyRoleNav();
+  return true;
+}
+function logout(){
+  auth.session = null; auth.pending = null; saveSession(null); state.page='dashboard';
+  showAuth('login');
+  const lf=$('#loginForm'); if(lf) lf.reset(); const cf=$('#changePasswordForm'); if(cf) cf.reset();
+}
+function handleLoginSubmit(form){
+  const fd = new FormData(form);
+  const res = verifyLogin(fd.get('nip'), fd.get('password'));
+  if(!res.ok){ authError('loginError', res.message); return; }
+  if(res.role === 'employee' && res.mustChange){
+    auth.pending = { role:'employee', nip: res.nip, name: res.name, employeeId: res.employeeId };
+    form.reset(); authError('loginError',''); showAuth('change'); return;
+  }
+  auth.session = { role: res.role, nip: res.nip, name: res.name, employeeId: res.employeeId || null, loginAt: new Date().toISOString() };
+  saveSession(auth.session); auth.pending = null; form.reset(); authError('loginError','');
+  bootAfterAuth();
+  toast(`Selamat datang, ${auth.session.name}.`, 'success');
+}
+function handleChangePasswordSubmit(form){
+  const pending = auth.pending;
+  if(!pending || pending.role !== 'employee'){ showAuth('login'); return; }
+  const fd = new FormData(form);
+  const np = String(fd.get('newPassword')||''); const cp = String(fd.get('confirmPassword')||'');
+  if(np.length < 6){ authError('changePasswordError','Password baru minimal 6 karakter.'); return; }
+  if(np !== cp){ authError('changePasswordError','Konfirmasi password tidak sama.'); return; }
+  if(nipKey(np) === nipKey(pending.nip)){ authError('changePasswordError','Password baru tidak boleh sama dengan NIP.'); return; }
+  try{ setEmployeePassword(pending.nip, np); }
+  catch(err){ authError('changePasswordError', err.message || 'Gagal menyimpan password.'); return; }
+  auth.session = { role:'employee', nip: pending.nip, name: pending.name, employeeId: pending.employeeId, loginAt: new Date().toISOString() };
+  saveSession(auth.session); auth.pending=null; form.reset(); authError('changePasswordError','');
+  bootAfterAuth();
+  toast('Password berhasil diganti. Selamat datang.', 'success');
+}
+function bootAfterAuth(){
+  applySessionUI();
+  renderAll();
+  navigate('dashboard');
+  initExcelLink();
+}
+
 /* ---------- Render ---------- */
 function renderAll(){
+  if(!applySessionUI()) return;
+  syncAuthStoreWithEmployees();
   renderDashboard();
   renderEmployees();
   renderSourceStatus(EMP_SOURCE_ID, $('#empSourceStatus'));
@@ -613,8 +790,93 @@ function renderAll(){
   $('#navDocCount').textContent = data.documents.length;
   $('#navEvalCount').textContent = data.evaluations.filter(e=>e.status==='Draft').length;
   $('#companyLabel').textContent = data.settings.companyName || 'HRM Pro';
+  applyRoleNav();
 }
+function renderEmployeeSelfDashboard(){
+  const emp = currentEmployee();
+  const wrap = $('#employeeSelfDashboard');
+  const admin = $('#adminDashboard');
+  const actions = $('#dashboardAdminActions');
+  if(actions) actions.style.display = 'none';
+  if(admin) admin.style.display = 'none';
+  if(wrap) wrap.style.display = 'block';
+  $('#welcomeTitle').textContent = emp ? `Selamat datang, ${emp.name.split(' ')[0]}` : 'Selamat datang';
+  $('#welcomeSubtitle').innerHTML = emp ? `Dashboard pribadi Anda (<strong>${esc(emp.nip)}</strong>). Data diambil otomatis dari database karyawan.` : 'Sesi karyawan tidak valid.';
+  if(!emp){
+    if(wrap) wrap.innerHTML = '<div class="card" style="padding:20px"><p>Data karyawan untuk akun ini tidak ditemukan. Silakan hubungi admin.</p></div>';
+    return;
+  }
+  const myLeaves = data.leaves.filter(l=>l.employeeId===emp.id);
+  const myDocs = data.documents.filter(d=>d.employeeId===emp.id);
+  const myTrain = data.trainings.filter(t=>t.employeeId===emp.id);
+  const myHist = data.histories.filter(h=>h.employeeId===emp.id);
+  const myEval = data.evaluations.filter(v=>v.employeeId===emp.id);
+  const month = new Date().toISOString().slice(0,7);
+  const myAtt = data.attendance.filter(a=>a.employeeId===emp.id && String(a.date||'').startsWith(month));
+  const hadir = myAtt.filter(a=>a.status==='Hadir').length;
+  const izin = myAtt.filter(a=>['Izin','Sakit','Cuti'].includes(a.status)).length;
+  const pendingLeave = myLeaves.filter(l=>l.status==='Pending').length;
+  const recentLeaves = myLeaves.slice().sort((a,b)=>String(b.start||'').localeCompare(String(a.start||''))).slice(0,5);
+  const recentDocs = myDocs.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,5);
+  wrap.innerHTML = `
+    <div class="stats-grid" style="margin-bottom:20px">
+      <div class="stat-card"><div class="stat-top"><div class="stat-icon indigo"><svg class="icon"><use href="#i-user"/></svg></div><span class="stat-trend up">${esc(emp.status||'-')}</span></div><div class="stat-value" style="font-size:22px">${esc(emp.name)}</div><div class="stat-label">${esc(emp.position||'-')} ? ${esc(emp.department||'-')}</div></div>
+      <div class="stat-card"><div class="stat-top"><div class="stat-icon green"><svg class="icon"><use href="#i-calendar"/></svg></div><span class="stat-trend up">Bulan ini</span></div><div class="stat-value">${hadir}</div><div class="stat-label">Hari Hadir (${izin} izin/sakit/cuti)</div></div>
+      <div class="stat-card"><div class="stat-top"><div class="stat-icon amber"><svg class="icon"><use href="#i-clock"/></svg></div><span class="stat-trend ${pendingLeave?'warn':'up'}">${pendingLeave} pending</span></div><div class="stat-value">${myLeaves.length}</div><div class="stat-label">Pengajuan Cuti/Izin</div></div>
+      <div class="stat-card"><div class="stat-top"><div class="stat-icon blue"><svg class="icon"><use href="#i-file"/></svg></div><span class="stat-trend up">Dokumen</span></div><div class="stat-value">${myDocs.length}</div><div class="stat-label">Dokumen / ${myTrain.length} Training</div></div>
+    </div>
+    <div class="charts-grid" style="margin-bottom:20px">
+      <div class="card chart-card">
+        <div class="card-header"><div><h3>Profil Karyawan</h3><p>Data akun Anda (dari database karyawan)</p></div></div>
+        <div style="padding:0 20px 20px">
+          <div class="storage-row"><span>NIP / Username</span><strong>${esc(emp.nip||'-')}</strong></div>
+          <div class="storage-row"><span>Nama</span><strong>${esc(emp.name||'-')}</strong></div>
+          <div class="storage-row"><span>Departemen</span><strong>${esc(emp.department||'-')}</strong></div>
+          <div class="storage-row"><span>Jabatan</span><strong>${esc(emp.position||'-')}</strong></div>
+          <div class="storage-row"><span>Email</span><strong>${esc(emp.email||'-')}</strong></div>
+          <div class="storage-row"><span>Telepon</span><strong>${esc(emp.phone||'-')}</strong></div>
+          <div class="storage-row"><span>Tanggal Bergabung</span><strong>${esc(fmtDate(emp.joinDate)||'-')}</strong></div>
+          <div class="storage-row"><span>Status</span><strong>${esc(emp.status||'-')}</strong></div>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <div class="card-header"><div><h3>Pengajuan Cuti/Izin Terbaru</h3><p>Riwayat pengajuan Anda</p></div></div>
+        <div style="padding:0 20px 20px">
+          ${recentLeaves.length ? `<table class="table" style="width:100%"><thead><tr><th>Jenis</th><th>Tanggal</th><th>Status</th></tr></thead><tbody>${recentLeaves.map(l=>`<tr><td>${esc(l.type||'-')}</td><td>${esc(fmtDate(l.start)||'-')} - ${esc(fmtDate(l.end)||'-')}</td><td><span class="badge ${l.status==='Disetujui'?'badge-green':l.status==='Pending'?'badge-amber':'badge-red'}">${esc(l.status||'-')}</span></td></tr>`).join('')}</tbody></table>` : '<p class="empty-state">Belum ada pengajuan cuti/izin.</p>'}
+        </div>
+      </div>
+    </div>
+    <div class="charts-grid">
+      <div class="card chart-card">
+        <div class="card-header"><div><h3>Dokumen Saya</h3><p>Dokumen yang terkait dengan akun Anda</p></div></div>
+        <div style="padding:0 20px 20px">
+          ${recentDocs.length ? `<table class="table" style="width:100%"><thead><tr><th>Dokumen</th><th>Jenis</th><th>Tanggal</th></tr></thead><tbody>${recentDocs.map(d=>`<tr><td>${esc(d.name||'-')}</td><td>${esc(d.type||'-')}</td><td>${esc(fmtDate(d.date)||'-')}</td></tr>`).join('')}</tbody></table>` : '<p class="empty-state">Belum ada dokumen.</p>'}
+        </div>
+      </div>
+      <div class="card chart-card">
+        <div class="card-header"><div><h3>Ringkasan Lainnya</h3><p>Training, riwayat, evaluasi</p></div></div>
+        <div style="padding:0 20px 20px">
+          <div class="storage-row"><span>Total Training</span><strong>${myTrain.length}</strong></div>
+          <div class="storage-row"><span>Total Riwayat</span><strong>${myHist.length}</strong></div>
+          <div class="storage-row"><span>Total Evaluasi</span><strong>${myEval.length}</strong></div>
+          <div class="storage-row"><span>Password</span><strong>Sudah diganti</strong></div>
+          <p class="muted-note" style="margin-top:12px">Jika ada data yang tidak sesuai, hubungi Admin HRD.</p>
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderDashboard(){
+  if(!isAdmin()){
+    renderEmployeeSelfDashboard();
+    return;
+  }
+  const wrap = $('#employeeSelfDashboard'); if(wrap){ wrap.style.display='none'; wrap.innerHTML=''; }
+  const admin = $('#adminDashboard'); if(admin) admin.style.display='block';
+  const actions = $('#dashboardAdminActions'); if(actions) actions.style.display='';
+  $('#welcomeTitle').textContent = 'Selamat datang, Admin';
+  $('#welcomeSubtitle').innerHTML = `Ini adalah ringkasan aktivitas kepegawaian <strong id="todayDate">${esc(fmtDate(todayISO()))}</strong>.`;
+
   const emps = data.employees;
   const active = emps.filter(e=>e.status==='Aktif').length;
   $('#statTotal').textContent = emps.length;
@@ -2491,6 +2753,11 @@ async function disconnectExcel(){
 
 /* ---------- Aksi ---------- */
 async function handleAction(action, id, el){
+  const adminActions = new Set(['add-employee','edit-employee','delete-employee','import-excel','export-excel','download-template','add-department','edit-department','delete-department','add-allowance','edit-allowance','delete-allowance','add-leave','edit-leave','delete-leave','approve-leave','reject-leave','pending-leave','add-document','edit-document','delete-document','download-document','add-training','edit-training','delete-training','add-history','edit-history','delete-history','add-evaluation','edit-evaluation','delete-evaluation','reset-demo','clear-data','connect-excel','excel-pull','excel-push','excel-push-as','disconnect-excel','print-recap']);
+  if(!isAdmin() && adminActions.has(action)){
+    toast('Aksi ini hanya tersedia untuk admin.', 'warning');
+    return;
+  }
   switch(action){
     case 'close-modal': state.detailOpen = false; closeModal(); break;
     case 'confirm-yes': { const cb = confirmCallback; closeModal(); if(cb) cb(); break; }
@@ -2721,8 +2988,12 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('submit', e=>{
   const f = e.target;
-  e.preventDefault();
   const formId = f.getAttribute('id');
+  const ours = new Set(['loginForm','changePasswordForm','entityForm','employeeForm','departmentForm','leaveForm','settingsForm']);
+  if(!ours.has(formId)) return; // let other modules (HRMS) handle their forms
+  e.preventDefault();
+  if(formId==='loginForm'){ handleLoginSubmit(f); return; }
+  if(formId==='changePasswordForm'){ handleChangePasswordSubmit(f); return; }
   if(formId==='entityForm') saveEntity(f);
   else if(formId==='employeeForm') saveEmployee(f);
   else if(formId==='departmentForm') saveDepartment(f);
@@ -2791,9 +3062,13 @@ $('#notifBtn').addEventListener('click', ()=>{
   const n = data.leaves.filter(l=>l.status==='Pending').length;
   toast(n ? `Ada ${n} pengajuan cuti menunggu persetujuan.` : 'Tidak ada notifikasi baru.', n?'warning':'info');
 });
+$('#btnLogout')?.addEventListener('click', ()=>{ logout(); toast('Anda telah keluar.', 'info'); });
+$('#btnCancelPasswordChange')?.addEventListener('click', ()=>{ auth.pending=null; showAuth('login'); $('#loginForm')?.reset(); });
 
 /* ---------- Init ---------- */
 window.addEventListener('afterprint', ()=>{ $('#printArea').innerHTML = ''; });
-renderAll();
-navigate(pageInfo[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard');
-initExcelLink();
+if(isLoggedIn()){
+  bootAfterAuth();
+}else{
+  showAuth(auth.pending ? 'change' : 'login');
+}

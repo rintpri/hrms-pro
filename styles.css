@@ -430,3 +430,20 @@ textarea.input{height:auto;padding:10px 12px;resize:vertical}
   .print-footer{margin-top:18px;display:flex;justify-content:space-between;font-size:9px;color:#666;border-top:1px solid #ccc;padding-top:8px}
   .print-empty{padding:20px;text-align:center;color:#666;border:1px dashed #ccc}
 }
+
+/* Auth / login */
+.auth-screen{position:fixed;inset:0;z-index:10000;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(180deg,#f5f7ff 0%,#eef2ff 100%);overflow:auto;}
+.auth-card{width:min(100%,440px);background:#fff;border:1px solid var(--border);border-radius:20px;padding:28px;box-shadow:0 20px 50px rgba(15,23,42,.08);}
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
+.auth-brand .brand-logo{width:42px;height:42px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;}
+.auth-brand .brand-name{font-size:22px;font-weight:800;color:var(--text);}
+.auth-brand .brand-name span{color:var(--primary);}
+.auth-card h2{font-size:22px;margin:0 0 6px;color:var(--text);}
+.auth-sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 18px;}
+.auth-form .field{margin-bottom:12px;}
+.auth-form .field label{display:block;font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.auth-error{display:none;margin:8px 0 12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:12px;line-height:1.5;border:1px solid #fecaca;}
+.auth-error.show{display:block;}
+.auth-demo{margin-top:18px;padding-top:14px;border-top:1px dashed var(--border);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px;}
+.auth-demo code{background:#f8fafc;padding:2px 6px;border-radius:6px;color:var(--text);}
+.user-mini-info small{display:block;}
