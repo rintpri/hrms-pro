@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="HRM Pro - Sistem Manajemen Karyawan modern dengan penyimpanan lokal dan ekspor Excel." />
+  <title>HRM Pro — Manajemen Karyawan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="enterprise.css" />
+</head>
+<body>
+
+  <!-- Icon sprite -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-4h6v4M8 7h.01M12 7h.01M16 7h.01M8 11h.01M12 11h.01M16 11h.01"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.82 1 1.46 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="m9 11 3 3L22 4"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M2 13a20 20 0 0 0 20 0"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></symbol>
+    <symbol id="i-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="m17 11 2 2 4-4"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-graduation" viewBox="0 0 24 24"><path d="M22 9 12 4 2 9l10 5 10-5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="m8.5 13-1.5 8L12 18l5 3-1.5-8"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.3-6.2 3.3 1.2-6.8-5-4.9 6.9-1z"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 12h.01"/></symbol>
+    <symbol id="i-upload-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></symbol>
+  </svg>
+
+  <div class="app">
+    <aside class="sidebar sidebar-scroll" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo"><svg class="icon"><use href="#i-spark"/></svg></div>
+        <div class="brand-text"><strong>HRM<span>Pro</span></strong><small>Employee Management</small></div>
+      </div>
+
+      <div class="nav-label">MENU UTAMA</div>
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-page="dashboard"><svg class="icon"><use href="#i-grid"/></svg><span>Dashboard</span></button>
+        <button class="nav-item" data-page="employees"><svg class="icon"><use href="#i-users"/></svg><span>Karyawan</span><span class="nav-badge" id="navEmpCount">0</span></button>
+        <button class="nav-item" data-page="departments"><svg class="icon"><use href="#i-building"/></svg><span>Departemen</span></button>
+      </nav>
+
+      <div class="nav-label">KEPEGAWAIAN</div>
+      <nav class="nav">
+        <button class="nav-item" data-page="allowances"><svg class="icon"><use href="#i-wallet"/></svg><span>Tunjangan</span></button>
+        <button class="nav-item" data-page="leaves"><svg class="icon"><use href="#i-calendar"/></svg><span>Cuti &amp; Izin</span><span class="nav-badge warn" id="navLeaveCount">0</span></button>
+        <button class="nav-item" data-page="attendance"><svg class="icon"><use href="#i-clock"/></svg><span>Absensi</span></button>
+        <button class="nav-item" data-page="documents"><svg class="icon"><use href="#i-folder"/></svg><span>Arsip Dokumen</span><span class="nav-badge" id="navDocCount">0</span></button>
+      </nav>
+
+      <div class="nav-label">PENGEMBANGAN</div>
+      <nav class="nav">
+        <button class="nav-item" data-page="trainings"><svg class="icon"><use href="#i-graduation"/></svg><span>Riwayat Training</span></button>
+        <button class="nav-item" data-page="histories"><svg class="icon"><use href="#i-list"/></svg><span>Riwayat</span></button>
+        <button class="nav-item" data-page="evaluations"><svg class="icon"><use href="#i-award"/></svg><span>Evaluasi</span><span class="nav-badge" id="navEvalCount">0</span></button>
+      </nav>
+
+      <div class="nav-label">PENGATURAN</div>
+      <nav class="nav">
+        <button class="nav-item" data-page="settings"><svg class="icon"><use href="#i-settings"/></svg><span>Pengaturan Data</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-card">
+          <div class="sidebar-card-icon"><svg class="icon"><use href="#i-database"/></svg></div>
+          <strong>Data Tersimpan Lokal</strong>
+          <p>Semua data tersimpan di browser Anda dan dapat diekspor ke Excel kapan saja.</p>
+        </div>
+        <a href="dashboard.html" style="display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:10px;padding:8px;border:1px solid var(--border);border-radius:9px;font-size:11.5px;font-weight:600;color:var(--muted);text-decoration:none;transition:.18s" onmouseover="this.style.color='var(--primary)';this.style.borderColor='var(--primary)'" onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">← Kembali ke Dashboard Modern</a>
+        <div class="user-mini">
+          <div class="avatar avatar-primary" id="sidebarAvatar">AD</div>
+          <div class="user-mini-info"><strong>Admin HRD</strong><span>Administrator</span></div>
+          <span class="online-dot"></span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="overlay" id="overlay"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+          <div>
+            <h1 id="pageTitle">Dashboard</h1>
+            <p id="pageSubtitle">Ringkasan manajemen karyawan Anda</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-search">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <input type="text" id="globalSearch" placeholder="Cari karyawan..." autocomplete="off" />
+            <kbd>↵</kbd>
+          </div>
+          <button class="icon-btn" id="notifBtn" aria-label="Notifikasi" title="Notifikasi"><svg class="icon"><use href="#i-bell"/></svg><span class="notif-dot"></span></button>
+          <div class="topbar-user"><div class="avatar avatar-primary">AD</div><div><strong>Admin HRD</strong><span id="companyLabel">HRM Pro</span></div></div>
+        </div>
+      </header>
+
+      <main class="content">
+
+        <!-- DASHBOARD -->
+        <section class="page active" id="page-dashboard">
+          <div class="welcome">
+            <div>
+              <div class="eyebrow"><svg class="icon"><use href="#i-spark"/></svg> SELAMAT DATANG</div>
+              <h2>Selamat pagi, Admin 👋</h2>
+              <p>Ini adalah ringkasan aktivitas kepegawaian <strong id="todayDate">hari ini</strong>.</p>
+            </div>
+            <div class="header-actions"><button class="btn btn-secondary" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button><button class="btn btn-primary" data-action="open-employee-form"><svg class="icon"><use href="#i-plus"/></svg> Tambah Karyawan</button></div>
+          </div>
+
+          <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+              <div class="stat-top"><div class="stat-icon indigo"><svg class="icon"><use href="#i-users"/></svg></div><span class="stat-trend up"><svg class="icon"><use href="#i-trend"/></svg> Data aktif</span></div>
+              <div class="stat-value" id="statTotal">0</div>
+              <div class="stat-label">Total Karyawan</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><div class="stat-icon green"><svg class="icon"><use href="#i-user-check"/></svg></div><span class="stat-trend up" id="statActivePct">0%</span></div>
+              <div class="stat-value" id="statActive">0</div>
+              <div class="stat-label">Karyawan Aktif</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><div class="stat-icon blue"><svg class="icon"><use href="#i-building"/></svg></div><span class="stat-trend muted">Unit kerja</span></div>
+              <div class="stat-value" id="statDepts">0</div>
+              <div class="stat-label">Total Departemen</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><div class="stat-icon amber"><svg class="icon"><use href="#i-wallet"/></svg></div><span class="stat-trend muted">Per bulan</span></div>
+              <div class="stat-value compact" id="statSalary">Rp 0</div>
+              <div class="stat-label">Total Gaji Pokok</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><div class="stat-icon indigo"><svg class="icon"><use href="#i-star"/></svg></div><span class="stat-trend muted">Aktif</span></div>
+              <div class="stat-value compact" id="statAllowance">Rp 0</div>
+              <div class="stat-label">Total Tunjangan / Bulan</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><div class="stat-icon green"><svg class="icon"><use href="#i-award"/></svg></div><span class="stat-trend muted">Dari evaluasi</span></div>
+              <div class="stat-value" id="statEval">0</div>
+              <div class="stat-label">Rata-rata Skor Evaluasi</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="card chart-card">
+              <div class="card-header"><div><h3>Status Karyawan</h3><p>Distribusi status kepegawaian</p></div></div>
+              <div class="donut-wrap">
+                <div class="donut" id="donutChart"><div class="donut-inner"><strong id="donutTotal">0</strong><span>Karyawan</span></div></div>
+                <div class="legend" id="donutLegend"></div>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header"><div><h3>Karyawan per Departemen</h3><p>Jumlah anggota setiap unit kerja</p></div></div>
+              <div class="bars" id="deptBars"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div><h3>Karyawan Terbaru</h3><p>5 karyawan dengan tanggal bergabung terbaru</p></div>
+              <button class="btn btn-ghost btn-sm" data-page="employees">Lihat Semua <svg class="icon"><use href="#i-chevron-right"/></svg></button>
+            </div>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Karyawan</th><th>Departemen</th><th>Jabatan</th><th>Status</th><th>Bergabung</th></tr></thead><tbody id="recentTable"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- EMPLOYEES -->
+        <section class="page" id="page-employees">
+          <div class="card">
+            <div class="card-header page-card-header">
+              <div><h3>Daftar Karyawan</h3><p>Kelola seluruh data karyawan perusahaan</p></div>
+              <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button>
+                <button class="btn btn-secondary btn-sm" data-action="import-employees"><svg class="icon"><use href="#i-upload"/></svg> Impor Excel</button>
+                <button class="btn btn-secondary btn-sm" data-action="export-employees"><svg class="icon"><use href="#i-download"/></svg> Ekspor Excel</button>
+                <button class="btn btn-primary btn-sm" data-action="open-employee-form"><svg class="icon"><use href="#i-plus"/></svg> Tambah Karyawan</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input type="text" id="empSearch" placeholder="Cari nama, NIP, atau email..." autocomplete="off" /></div>
+              <select id="empDeptFilter" class="select"><option value="">Semua Departemen</option></select>
+              <select id="empStatusFilter" class="select"><option value="">Semua Status</option><option>Aktif</option><option>Cuti</option><option>Tidak Aktif</option></select>
+              <select id="empSort" class="select"><option value="name" selected>Nama A–Z</option><option value="newest">Terbaru</option><option value="salary">Gaji Tertinggi</option></select>
+              <button class="btn btn-ghost btn-sm" data-action="reset-emp-filter" title="Atur ulang filter"><svg class="icon"><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="source-status is-empty" id="empSourceStatus"></div>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Karyawan</th><th>NIP</th><th>Departemen</th><th>Jabatan</th><th>Pendidikan</th><th>Status</th><th>Gaji Pokok</th><th>Tunjangan/Bln</th><th class="right">Aksi</th></tr></thead><tbody id="empTableBody"></tbody></table></div>
+            <div class="table-footer">
+              <span id="empCount">Menampilkan 0 dari 0 karyawan</span>
+              <div class="pagination"><button class="page-btn" id="btnEmpPrev" aria-label="Sebelumnya"><svg class="icon"><use href="#i-chevron-left"/></svg></button><span id="empPageInfo">1 / 1</span><button class="page-btn" id="btnEmpNext" aria-label="Berikutnya"><svg class="icon"><use href="#i-chevron-right"/></svg></button></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DEPARTMENTS -->
+        <section class="page" id="page-departments">
+          <div class="card">
+            <div class="card-header page-card-header">
+              <div><h3>Departemen</h3><p>Struktur unit kerja dan jumlah anggota</p></div>
+              <div class="header-actions"><button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button><button class="btn btn-primary btn-sm" data-action="open-department-form"><svg class="icon"><use href="#i-plus"/></svg> Tambah Departemen</button></div>
+            </div>
+          </div>
+          <div class="dept-grid" id="deptGrid"></div>
+        </section>
+
+        <!-- LEAVES -->
+        <section class="page" id="page-leaves">
+          <div class="card">
+            <div class="card-header page-card-header">
+              <div><h3>Cuti &amp; Izin</h3><p>Pengajuan dan persetujuan cuti karyawan</p></div>
+              <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button>
+                <button class="btn btn-secondary btn-sm" data-action="export-leaves"><svg class="icon"><use href="#i-download"/></svg> Ekspor Excel</button>
+                <button class="btn btn-primary btn-sm" data-action="open-leave-form"><svg class="icon"><use href="#i-plus"/></svg> Tambah Pengajuan</button>
+              </div>
+            </div>
+            <div class="tabs" id="leaveTabs">
+              <button class="tab active" data-leave-filter="Semua">Semua <span>0</span></button>
+              <button class="tab" data-leave-filter="Pending">Pending <span>0</span></button>
+              <button class="tab" data-leave-filter="Disetujui">Disetujui <span>0</span></button>
+              <button class="tab" data-leave-filter="Ditolak">Ditolak <span>0</span></button>
+            </div>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Karyawan</th><th>Jenis Cuti</th><th>Periode</th><th>Alasan</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody id="leaveTableBody"></tbody></table></div>
+            <div class="table-footer"><span id="leaveCount">0 pengajuan</span></div>
+          </div>
+        </section>
+
+        <!-- ATTENDANCE -->
+        <section class="page" id="page-attendance">
+          <div class="card">
+            <div class="card-header page-card-header">
+              <div><h3>Laporan Absensi &amp; Kehadiran</h3><p>Rekapitulasi bulanan karyawan per tanggal (model laporan Excel)</p></div>
+              <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button>
+                <button class="btn btn-secondary btn-sm" data-action="att-template"><svg class="icon"><use href="#i-download"/></svg> Template</button>
+                <button class="btn btn-secondary btn-sm" data-action="import-attendance"><svg class="icon"><use href="#i-upload"/></svg> Impor Excel</button>
+                <button class="btn btn-secondary btn-sm" data-action="export-attendance"><svg class="icon"><use href="#i-download"/></svg> Ekspor Excel</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <div class="date-field"><label>Periode:</label><input type="month" id="attMonth" class="input" /></div>
+              <div class="date-field"><label>Bank:</label><select id="attBankFilter" class="select"></select></div>
+              <span class="filter-spacer"></span>
+              <span class="att-date-label" id="attDateLabel"></span>
+            </div>
+            <div class="source-status is-empty" id="attSourceStatus"></div>
+            <div class="note-box"><svg class="icon"><use href="#i-info"/></svg><span>Periode 26 s/d 25 tiap bulan. Klik sel tanggal untuk mengubah kode. Keterangan: <strong>H</strong>=Hadir, <strong>A</strong>=Alpa, <strong>I</strong>=Izin, <strong>S</strong>=Sakit, <strong>W</strong>=WFH, <strong>D</strong>=Dinas, <strong>C</strong>=Cuti, <strong>L</strong>=Lembur, <strong>-</strong>=Weekend.</span></div>
+            <div class="mini-stats" id="attStats"></div>
+            <div class="table-wrap att-wrap" id="attTableWrap"></div>
+            <div class="table-footer"><span id="attCount">0 karyawan</span></div>
+          </div>
+          <div class="card" id="attRecapCard" style="margin-top:16px">
+            <div class="card-header"><div><h3>Rekap Tunjangan</h3><p>U. Makan dan U. Transport sesuai periode</p></div></div>
+            <div id="attRecap"></div>
+          </div>
+        </section>
+
+        <!-- ALLOWANCES -->
+        <section class="page" id="page-allowances">
+          <div class="card">
+            <div class="card-header page-card-header">
+              <div><h3>Tunjangan Karyawan</h3><p>Kelola tunjangan dan kompensasi tambahan karyawan</p></div>
+              <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button>
+                <button class="btn btn-secondary btn-sm" data-action="export-allowances"><svg class="icon"><use href="#i-download"/></svg> Ekspor Excel</button>
+                <button class="btn btn-primary btn-sm" data-action="open-entity-form" data-entity="allowances"><svg class="icon"><use href="#i-plus"/></svg> Tambah Tunjangan</button>
+              </div>
+            </div>
+            <div class="mini-stats" id="allowanceStats"></div>
+            <div class="filter-bar">
+              <div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input type="text" id="allowanceSearch" placeholder="Cari karyawan atau jenis tunjangan..." autocomplete="off" /></div>
+              <select id="allowanceStatusFilter" class="select"><option value="">Semua Status</option><option>Aktif</option><option>Nonaktif</option></select>
+            </div>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Karyawan</th><th>Jenis Tunjangan</th><th>Nominal</th><th>Periode</th><th>Tanggal Mulai</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody id="allowanceTableBody"></tbody></table></div>
+            <div class="table-footer"><span id="allowanceCount">0 tunjangan</span></div>
+          </div>
+        </section>
+
+        <!-- DOCUMENTS -->
+        <section class="page" id="page-documents">
+          <div class="card">
+            <div class="card-header page-card-header">
+              <div><h3>Arsip Dokumen</h3><p>Arsip PKWT, PKWTT, dan dokumen kepegawaian lainnya</p></div>
+              <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button>
+                <button class="btn btn-secondary btn-sm" data-action="export-documents"><svg class="icon"><use href="#i-download"/></svg> Ekspor Excel</button>
+                <button class="btn btn-primary btn-sm" data-action="open-entity-form" data-entity="documents"><svg class="icon"><use href="#i-plus"/></svg> Tambah Dokumen</button>
+              </div>
+            </div>
+            <div class="note-box"><svg class="icon"><use href="#i-info"/></svg><span>Dokumen PKWT/PKWTT <strong>diunggah langsung</strong> (PDF, JPG, atau PNG, maks. 5 MB per file). File tersimpan di browser perangkat ini dan dapat dibuka/diunduh kapan saja.</span></div>
+            <div class="filter-bar">
+              <div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input type="text" id="docSearch" placeholder="Cari karyawan atau nama dokumen..." autocomplete="off" /></div>
+              <select id="docEmployeeFilter" class="select"><option value="">Semua Karyawan</option></select>
+              <select id="docTypeFilter" class="select"><option value="">Semua Jenis</option><option>PKWT</option><option>PKWTT</option><option>SK Pengangkatan</option><option>KTP</option><option>Ijazah</option><option>Dokumen Lainnya</option></select>
+            </div>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Karyawan</th><th>Jenis</th><th>Nama / Nomor Dokumen</th><th>Lokasi Dokumen</th><th>Tanggal</th><th class="right">Aksi</th></tr></thead><tbody id="docTableBody"></tbody></table></div>
+            <div class="table-footer"><span id="docCount">0 dokumen</span></div>
+          </div>
+        </section>
+
+        <!-- TRAININGS -->
+        <section class="page" id="page-trainings">
+          <div class="card">
+            <div class="card-header page-card-header">
+              <div><h3>Riwayat Training &amp; Pengembangan</h3><p>Riwayat pelatihan dan sertifikasi karyawan</p></div>
+              <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button>
+                <button class="btn btn-secondary btn-sm" data-action="export-trainings"><svg class="icon"><use href="#i-download"/></svg> Ekspor Excel</button>
+                <button class="btn btn-primary btn-sm" data-action="open-entity-form" data-entity="trainings"><svg class="icon"><use href="#i-plus"/></svg> Tambah Training</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input type="text" id="trainingSearch" placeholder="Cari karyawan atau nama training..." autocomplete="off" /></div>
+              <select id="trainingStatusFilter" class="select"><option value="">Semua Status</option><option>Direncanakan</option><option>Berlangsung</option><option>Selesai</option></select>
+            </div>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Karyawan</th><th>Nama Training</th><th>Penyelenggara</th><th>Periode</th><th>Durasi</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody id="trainingTableBody"></tbody></table></div>
+            <div class="table-footer"><span id="trainingCount">0 training</span></div>
+          </div>
+        </section>
+
+        <!-- HISTORIES -->
+        <section class="page" id="page-histories">
+          <div class="card">
+            <div class="card-header page-card-header">
+              <div><h3>Riwayat Kepegawaian</h3><p>Catatan perjalanan karier dan perubahan data karyawan</p></div>
+              <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button>
+                <button class="btn btn-secondary btn-sm" data-action="export-histories"><svg class="icon"><use href="#i-download"/></svg> Ekspor Excel</button>
+                <button class="btn btn-primary btn-sm" data-action="open-entity-form" data-entity="histories"><svg class="icon"><use href="#i-plus"/></svg> Tambah Riwayat</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input type="text" id="historySearch" placeholder="Cari karyawan atau riwayat..." autocomplete="off" /></div>
+              <select id="historyTypeFilter" class="select"><option value="">Semua Jenis</option><option>Jabatan</option><option>Departemen</option><option>Status</option><option>Gaji</option><option>Promosi</option><option>Lainnya</option></select>
+            </div>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Karyawan</th><th>Tanggal</th><th>Jenis</th><th>Judul</th><th>Keterangan</th><th class="right">Aksi</th></tr></thead><tbody id="historyTableBody"></tbody></table></div>
+            <div class="table-footer"><span id="historyCount">0 riwayat</span></div>
+          </div>
+        </section>
+
+        <!-- EVALUATIONS -->
+        <section class="page" id="page-evaluations">
+          <div class="card">
+            <div class="card-header page-card-header">
+              <div><h3>Evaluasi Karyawan</h3><p>Penilaian kinerja dan pengembangan karyawan</p></div>
+              <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button>
+                <button class="btn btn-secondary btn-sm" data-action="export-evaluations"><svg class="icon"><use href="#i-download"/></svg> Ekspor Excel</button>
+                <button class="btn btn-primary btn-sm" data-action="open-entity-form" data-entity="evaluations"><svg class="icon"><use href="#i-plus"/></svg> Tambah Evaluasi</button>
+              </div>
+            </div>
+            <div class="mini-stats" id="evalStats"></div>
+            <div class="filter-bar">
+              <div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input type="text" id="evalSearch" placeholder="Cari karyawan atau periode..." autocomplete="off" /></div>
+              <select id="evalStatusFilter" class="select"><option value="">Semua Status</option><option>Draft</option><option>Selesai</option></select>
+            </div>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Karyawan</th><th>Periode</th><th>Penilai</th><th>Skor</th><th>Kategori</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody id="evalTableBody"></tbody></table></div>
+            <div class="table-footer"><span id="evalCount">0 evaluasi</span></div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="page" id="page-settings">
+          <div class="settings-grid">
+            <div class="card settings-card">
+              <div class="card-header"><div><h3>Profil Perusahaan</h3><p>Informasi yang ditampilkan di aplikasi</p></div><button class="btn btn-secondary btn-sm" data-action="print-recap"><svg class="icon"><use href="#i-printer"/></svg> Cetak Rekap</button></div>
+              <form id="settingsForm" class="settings-form">
+                <div class="field"><label for="companyName">Nama Perusahaan</label><input class="input" id="companyName" name="companyName" required /></div>
+                <div class="field"><label for="companyEmail">Email Perusahaan</label><input class="input" type="email" id="companyEmail" name="companyEmail" /></div>
+                <div class="field"><label for="companyPhone">Nomor Telepon</label><input class="input" id="companyPhone" name="companyPhone" /></div>
+                <div class="field"><label for="companyAddress">Alamat</label><textarea class="input" id="companyAddress" name="companyAddress" rows="3"></textarea></div>
+                <button type="submit" class="btn btn-primary"><svg class="icon"><use href="#i-check"/></svg> Simpan Pengaturan</button>
+              </form>
+            </div>
+
+            <div class="card settings-card">
+              <div class="card-header"><div><h3>Manajemen Data</h3><p>Ekspor, impor, dan cadangkan data Anda</p></div></div>
+              <div class="data-actions">
+                <button class="data-action" data-action="export-all"><div class="data-action-icon indigo"><svg class="icon"><use href="#i-file"/></svg></div><div><strong>Ekspor Semua Data</strong><span>Unduh seluruh data dalam satu file Excel (multi-sheet)</span></div><svg class="icon arrow"><use href="#i-chevron-right"/></svg></button>
+                <button class="data-action" data-action="import-employees"><div class="data-action-icon blue"><svg class="icon"><use href="#i-upload"/></svg></div><div><strong>Impor Data Karyawan</strong><span>Tambahkan karyawan dari file Excel / CSV</span></div><svg class="icon arrow"><use href="#i-chevron-right"/></svg></button>
+                <button class="data-action" data-action="export-template"><div class="data-action-icon green"><svg class="icon"><use href="#i-download"/></svg></div><div><strong>Unduh Template Excel</strong><span>Format baku untuk impor data karyawan</span></div><svg class="icon arrow"><use href="#i-chevron-right"/></svg></button>
+                <button class="data-action danger" data-action="reset-data"><div class="data-action-icon red"><svg class="icon"><use href="#i-trash"/></svg></div><div><strong>Hapus Semua Data</strong><span>Kembalikan aplikasi ke data awal (demo)</span></div><svg class="icon arrow"><use href="#i-chevron-right"/></svg></button>
+              </div>
+              <div class="storage-card" id="storageInfo"></div>
+            </div>
+          </div>
+
+          <div class="card" id="excelConnectionCard" style="margin-top:16px">
+            <div class="card-header"><div><h3>Koneksi Excel Langsung</h3><p>Hubungkan satu workbook agar data terbaru dimuat otomatis dan perubahan bisa disimpan kembali ke file tersebut</p></div></div>
+            <div class="source-status is-empty" id="excelLinkStatus"></div>
+            <div class="header-actions">
+              <button class="btn btn-primary btn-sm" data-action="connect-excel"><svg class="icon"><use href="#i-link"/></svg> Hubungkan Excel</button>
+              <button class="btn btn-secondary btn-sm" data-action="refresh-excel"><svg class="icon"><use href="#i-refresh"/></svg> Muat Terbaru</button>
+              <button class="btn btn-secondary btn-sm" data-action="save-excel"><svg class="icon"><use href="#i-check"/></svg> Simpan ke Excel</button>
+              <button class="btn btn-secondary btn-sm" data-action="save-excel-as"><svg class="icon"><use href="#i-download"/></svg> Simpan Sebagai</button>
+              <button class="btn btn-ghost btn-sm" data-action="disconnect-excel"><svg class="icon"><use href="#i-x"/></svg> Putuskan</button>
+            </div>
+            <div class="storage-card" id="excelHelp">
+              <span><strong>Cara kerja:</strong> pilih file Excel sekali, lalu aplikasi menyimpan aksesnya di browser. Saat aplikasi dibuka, sheet <code>Karyawan</code> dan <code>Laporan Absensi</code> dibaca otomatis. Tombol <strong>Simpan ke Excel</strong> menulis seluruh data aplikasi kembali ke workbook yang sama.</span>
+              <span style="color:var(--muted)">Koneksi ini hanya tersedia di Chrome/Edge desktop. File tidak dikirim ke server; izin dapat dicabut kapan saja lewat tombol Putuskan.</span>
+            </div>
+          </div>
+
+          <div class="card info-banner">
+            <svg class="icon"><use href="#i-shield"/></svg>
+            <div><strong>Privasi data terjaga.</strong><p>Seluruh data disimpan di browser pada perangkat ini (<code>localStorage</code>, IndexedDB untuk file, dan izin file lokal bila Anda menghubungkan Excel). Tidak ada data yang dikirim ke server.</p></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <div id="printArea" class="print-area"></div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root"></div>
+  <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden />
+  <input type="file" id="attFileInput" accept=".xlsx,.xls,.csv" hidden />
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+  <script src="app.js"></script>
+  <script src="seed-data.js"></script>
+  <script src="hrms-core.js"></script>
+  <script src="hrms-payroll.js"></script>
+  <script src="hrms-analytics.js"></script>
+  <script src="hrms-modules.js"></script>
+  <script src="hrms-screens.js"></script>
+  <script src="hrms-severance.js"></script>
+  <script src="hrms-wage-scale.js"></script>
+  <script src="hrms-server.js"></script>
+  <script src="hrms-app.js"></script>
+</body>
+</html>
