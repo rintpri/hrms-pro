@@ -174,6 +174,26 @@ function esc(v){
 function initials(name){
   return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('') || '?';
 }
+function calcAge(birthDate){
+  if(!birthDate) return null;
+  const d = new Date(String(birthDate).length===10 ? String(birthDate)+'T00:00:00' : birthDate);
+  if(isNaN(d)) return null;
+  const now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if(m < 0 || (m===0 && now.getDate() < d.getDate())) age--;
+  return age>=0 && age<120 ? age : null;
+}
+function renderBars(targetId, items, emptyText, colors){
+  const el = $('#'+targetId);
+  if(!el) return;
+  const list = (items||[]).filter(x=>x && Number(x.n)>0);
+  const max = Math.max(1, ...list.map(x=>Number(x.n)||0));
+  const palette = colors && colors.length ? colors : ['#4f46e5','#6366f1','#818cf8'];
+  el.innerHTML = list.length ? list.map((d,i)=>`
+    <div class="bar-row"><span class="bar-name" title="${esc(d.name)}">${esc(d.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${((Number(d.n)||0)/max*100).toFixed(2)}%;background:${palette[i%palette.length]}"></div></div><span class="bar-num">${d.n}</span></div>
+  `).join('') : `<p class="empty-state">${esc(emptyText||'Belum ada data.')}</p>`;
+}
 const AVATAR_COLORS = [
   ['#6366f1','#8b5cf6'], ['#0ea5e9','#2563eb'], ['#f59e0b','#f97316'],
   ['#10b981','#059669'], ['#ec4899','#be185d'], ['#14b8a6','#0d9488']
@@ -627,10 +647,73 @@ function renderDashboard(){
   const deptCounts = data.departments.map(d=>({name:d.name, n:emps.filter(e=>e.department===d.name).length})).sort((a,b)=>b.n-a.n);
   const unassigned = emps.filter(e=>!data.departments.some(d=>d.name===e.department)).length;
   if(unassigned) deptCounts.push({name:'Tanpa Departemen', n:unassigned});
-  const max = Math.max(1, ...deptCounts.map(d=>d.n));
-  $('#deptBars').innerHTML = deptCounts.length ? deptCounts.map(d=>`
-    <div class="bar-row"><span class="bar-name" title="${esc(d.name)}">${esc(d.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${d.n/max*100}%"></div></div><span class="bar-num">${d.n}</span></div>
-  `).join('') : '<p class="empty-state">Belum ada departemen.</p>';
+  renderBars('deptBars', deptCounts, 'Belum ada departemen.', ['#4f46e5','#6366f1','#818cf8']);
+
+  const genderMap = new Map();
+  emps.forEach(e=>{ const k = String(e.gender||'').trim() || 'Belum diisi'; genderMap.set(k,(genderMap.get(k)||0)+1); });
+  const genderOrder = ['Laki-laki','Perempuan','Belum diisi'];
+  const genderCounts = [...genderMap.entries()].map(([name,n])=>({name,n})).sort((a,b)=>{
+    const ia=genderOrder.indexOf(a.name), ib=genderOrder.indexOf(b.name);
+    return (ia===-1?99:ia)-(ib===-1?99:ib) || b.n-a.n;
+  });
+  renderBars('genderBars', genderCounts, 'Belum ada data jenis kelamin.', ['#6366f1','#ec4899','#94a3b8']);
+
+  const genderDept = data.departments.map(d=>{
+    const members = emps.filter(e=>e.department===d.name);
+    const l = members.filter(e=>String(e.gender||'').trim()==='Laki-laki').length;
+    const p = members.filter(e=>String(e.gender||'').trim()==='Perempuan').length;
+    const u = members.length - l - p;
+    return {name:d.name, l, p, u, total:members.length};
+  }).filter(x=>x.total>0);
+  const unassignedMembers = emps.filter(e=>!data.departments.some(d=>d.name===e.department));
+  if(unassignedMembers.length){
+    const l = unassignedMembers.filter(e=>String(e.gender||'').trim()==='Laki-laki').length;
+    const p = unassignedMembers.filter(e=>String(e.gender||'').trim()==='Perempuan').length;
+    genderDept.push({name:'Tanpa Departemen', l, p, u:unassignedMembers.length-l-p, total:unassignedMembers.length});
+  }
+  const gdEl = $('#genderDeptBars');
+  if(gdEl){
+    const maxG = Math.max(1,...genderDept.map(x=>x.total));
+    gdEl.innerHTML = genderDept.length ? genderDept.map(x=>`
+      <div class="bar-row bar-row-stack">
+        <span class="bar-name" title="${esc(x.name)}">${esc(x.name)}</span>
+        <div class="bar-track bar-track-stack">
+          <div class="bar-fill" style="width:${(x.l/maxG*100).toFixed(2)}%;background:#6366f1" title="Laki-laki: ${x.l}"></div>
+          <div class="bar-fill" style="width:${(x.p/maxG*100).toFixed(2)}%;background:#ec4899" title="Perempuan: ${x.p}"></div>
+          ${x.u?`<div class="bar-fill" style="width:${(x.u/maxG*100).toFixed(2)}%;background:#94a3b8" title="Belum diisi: ${x.u}"></div>`:''}
+        </div>
+        <span class="bar-num" title="Laki-laki / Perempuan / Belum diisi">${x.l}/${x.p}${x.u?'/'+x.u:''}</span>
+      </div>
+    `).join('') + `<div class="stack-legend"><span><i style="background:#6366f1"></i>Laki-laki</span><span><i style="background:#ec4899"></i>Perempuan</span><span><i style="background:#94a3b8"></i>Belum diisi</span></div>`
+    : '<p class="empty-state">Belum ada data departemen.</p>';
+  }
+
+  const ageCounts = [
+    {name:'< 20', n:0}, {name:'20-25', n:0}, {name:'26-30', n:0}, {name:'31-35', n:0},
+    {name:'36-40', n:0}, {name:'41-45', n:0}, {name:'46-50', n:0}, {name:'> 50', n:0}, {name:'Belum diisi', n:0}
+  ];
+  emps.forEach(e=>{
+    const age = calcAge(e.birthDate);
+    if(age==null){ ageCounts[8].n++; return; }
+    if(age < 20) ageCounts[0].n++; else if(age<=25) ageCounts[1].n++; else if(age<=30) ageCounts[2].n++;
+    else if(age<=35) ageCounts[3].n++; else if(age<=40) ageCounts[4].n++; else if(age<=45) ageCounts[5].n++;
+    else if(age<=50) ageCounts[6].n++; else ageCounts[7].n++;
+  });
+  renderBars('ageBars', ageCounts.filter(x=>x.n>0), 'Belum ada data tanggal lahir.', ['#0ea5e9','#38bdf8','#7dd3fc']);
+
+  const religionMap = new Map();
+  emps.forEach(e=>{ const k = String(e.religion||'').trim() || 'Belum diisi'; religionMap.set(k,(religionMap.get(k)||0)+1); });
+  const religionCounts = [...religionMap.entries()].map(([name,n])=>({name,n})).sort((a,b)=>b.n-a.n || a.name.localeCompare(b.name,'id'));
+  renderBars('religionBars', religionCounts, 'Belum ada data agama.', ['#10b981','#34d399','#6ee7b7']);
+
+  const eduOrder = ['SD','SMP','SMA/SMK','D1','D2','D3','D4','S1','S2','S3','Lainnya','Belum diisi'];
+  const eduMap = new Map();
+  emps.forEach(e=>{ const k = String(e.education||'').trim() || 'Belum diisi'; eduMap.set(k,(eduMap.get(k)||0)+1); });
+  const eduCounts = [...eduMap.entries()].map(([name,n])=>({name,n})).sort((a,b)=>{
+    const ia = eduOrder.indexOf(a.name); const ib = eduOrder.indexOf(b.name);
+    return (ia===-1?99:ia)-(ib===-1?99:ib) || b.n-a.n;
+  });
+  renderBars('educationBars', eduCounts, 'Belum ada data pendidikan.', ['#f59e0b','#fbbf24','#fcd34d']);
 
   const recent = [...emps].sort((a,b)=>String(b.joinDate).localeCompare(String(a.joinDate))).slice(0,5);
   $('#recentTable').innerHTML = recent.length ? recent.map(e=>{

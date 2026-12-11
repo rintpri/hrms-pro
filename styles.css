@@ -134,6 +134,13 @@ code{background:#eef2ff;color:#4338ca;padding:1px 5px;border-radius:5px;font-siz
 .stat-value.compact{font-size:20px;letter-spacing:-.5px}
 .stat-label{font-size:12px;color:var(--muted);margin-top:2px}
 .charts-grid{display:grid;grid-template-columns:1fr 1.45fr;gap:20px}
+.analytics-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+.bar-track-stack{display:flex;overflow:hidden;}
+.bar-track-stack .bar-fill{border-radius:0;min-width:0;}
+.stack-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:11px;color:var(--muted);}
+.stack-legend span{display:inline-flex;align-items:center;gap:6px;}
+.stack-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+@media(max-width:1200px){.analytics-grid{grid-template-columns:1fr;}}
 .chart-card{min-height:284px}
 .donut-wrap{display:flex;align-items:center;justify-content:center;gap:32px;min-height:185px}
 .donut{width:166px;height:166px;border-radius:50%;background:conic-gradient(#e2e8f0 0 100%);display:grid;place-items:center;position:relative;flex:none}
