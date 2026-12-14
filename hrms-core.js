@@ -217,7 +217,24 @@
 
   /* ---------- Autentikasi & RBAC ---------- */
   const SESSION_KEY = 'hrms_session_v2';
+  const LEGACY_AUTH_KEY = 'hrmpro_auth_v1';
   let session = null;
+
+  const nipKey = v => String(v == null ? '' : v).trim().toLowerCase();
+  function readLegacyAuth() {
+    try {
+      const raw = localStorage.getItem(LEGACY_AUTH_KEY);
+      const val = raw ? JSON.parse(raw) : {};
+      return val && typeof val === 'object' ? val : {};
+    } catch (err) { return {}; }
+  }
+  function writeLegacyAuth(store) {
+    try { localStorage.setItem(LEGACY_AUTH_KEY, JSON.stringify(store || {})); }
+    catch (err) { /* abaikan */ }
+  }
+  function legacyRecord(username) {
+    return readLegacyAuth()[nipKey(username)] || null;
+  }
 
   async function deriveHash(password, salt) {
     const enc = new TextEncoder();
@@ -267,12 +284,157 @@
       return user;
     },
     async login(username, password) {
-      const u = H.db.collection('users').find(x => x.username === String(username || '').trim().toLowerCase() && x.status === 'Aktif');
-      if (!u || !(await H.auth.verify(password, u.passwordHash))) throw new Error('Username atau password salah.');
+      const key = nipKey(username);
+      const u = H.db.collection('users').find(x => x.username === key && x.status === 'Aktif');
+      if (!u || !(await H.auth.checkPassword(u, password))) throw new Error('Username atau password salah.');
+      if (u.passwordSource === 'legacy') {
+        const rec = legacyRecord(u.username);
+        if (rec && typeof rec.mustChange === 'boolean') u.mustChange = rec.mustChange;
+      }
       session = { userId: u.id, token: H.uid('tok'), loginAt: Date.now(), expiresAt: Date.now() + 8 * 3600000 };
       try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) { /* abaikan */ }
       u.lastLogin = new Date().toISOString();
       H.log('login', 'access', u.id, 'Login berhasil');
+      H.db.save(true);
+      return u;
+    },
+    async checkPassword(u, password) {
+      if (!u) return false;
+      const pass = String(password == null ? '' : password);
+      if (u.passwordSource === 'legacy') {
+        const rec = legacyRecord(u.username);
+        if (rec) return pass === String(rec.password == null ? '' : rec.password);
+        if (u.passwordHash) return H.auth.verify(pass, u.passwordHash);
+        return pass === String(u.username || '') || pass === String(u.nip || '');
+      }
+      if (u.passwordHash) return H.auth.verify(pass, u.passwordHash);
+      if (u.defaultPassword != null) return pass === String(u.defaultPassword);
+      if (u.autoProvisioned) return pass === String(u.username || '') || pass === String(u.nip || '');
+      return false;
+    },
+    async setPassword(userId, newPassword) {
+      const u = H.db.find('users', userId);
+      if (!u) throw new Error('Akun tidak ditemukan.');
+      const pass = String(newPassword == null ? '' : newPassword);
+      if (pass.length < 6) throw new Error('Password minimal 6 karakter.');
+      u.passwordHash = await H.auth.hash(pass);
+      delete u.defaultPassword;
+      u.mustChange = false;
+      if (u.passwordSource === 'legacy' || u.employeeId) {
+        const store = readLegacyAuth();
+        const key = nipKey(u.username);
+        const prev = store[key] || {};
+        const nip = String(prev.nip || u.nip || u.username || '').trim() || u.username;
+        store[key] = { nip, password: pass, mustChange: false, updatedAt: new Date().toISOString() };
+        writeLegacyAuth(store);
+      }
+      H.log('edit', 'access', u.id, 'Password akun diubah pengguna');
+      H.db.save(true);
+      return u;
+    },
+    async changePassword(currentPassword, newPassword) {
+      const u = H.auth.current();
+      if (!u) throw new Error('Sesi tidak ditemukan. Silakan masuk kembali.');
+      if (!(await H.auth.checkPassword(u, currentPassword))) throw new Error('Password saat ini salah.');
+      return H.auth.setPassword(u.id, newPassword);
+    },
+    writeLegacyPassword(username, password, nip, mustChange) {
+      const key = nipKey(username);
+      if (!key) return;
+      const store = readLegacyAuth();
+      const prev = store[key] || {};
+      store[key] = {
+        nip: String(nip || prev.nip || username || '').trim(),
+        password: String(password == null ? '' : password),
+        mustChange: mustChange !== false,
+        updatedAt: new Date().toISOString()
+      };
+      writeLegacyAuth(store);
+    },
+    passwordState(u) {
+      if (!u) return '-';
+      if (u.passwordSource === 'legacy') {
+        const rec = legacyRecord(u.username);
+        if (!rec) return 'Default (NIP)';
+        return rec.mustChange ? 'Default (NIP)' : 'Sudah diubah';
+      }
+      if (u.defaultPassword != null) return 'Default';
+      if (u.passwordHash) return 'Diatur admin';
+      return 'Belum diatur';
+    },
+    provisionEmployees() {
+      const employees = Array.isArray(data.employees) ? data.employees : [];
+      const users = H.db.collection('users');
+      const legacy = readLegacyAuth();
+      const byName = {};
+      users.forEach(u => { byName[nipKey(u.username)] = u; });
+      let changed = false, legacyChanged = false;
+      employees.forEach(emp => {
+        if (!emp) return;
+        const nip = String(emp.nip || emp.nik || '').trim();
+        const key = nipKey(nip);
+        if (!key) return;
+        const name = String(emp.name || emp.fullName || '').trim();
+        const inactive = /nonaktif|tidak aktif|inactive|resign|keluar/i.test(String(emp.status || ''));
+        let u = byName[key];
+        if (!u) {
+          u = {
+            id: H.uid('usr'), username: key, displayName: name || nip,
+            employeeId: emp.id || '', role: 'employee',
+            scope: { divisions: [], locations: [], positions: [] },
+            status: inactive ? 'Nonaktif' : 'Aktif',
+            passwordSource: 'legacy',
+            mustChange: legacy[key] ? !!legacy[key].mustChange : true,
+            createdAt: new Date().toISOString(), lastLogin: null, autoProvisioned: true
+          };
+          users.push(u); byName[key] = u; changed = true;
+        } else {
+          if (name && u.displayName !== name) { u.displayName = name; changed = true; }
+          if (emp.id && u.employeeId !== emp.id) { u.employeeId = emp.id; changed = true; }
+          if (u.role === 'employee' && !u.passwordSource) { u.passwordSource = 'legacy'; changed = true; }
+          if (u.passwordSource === 'legacy' && legacy[key] && typeof legacy[key].mustChange === 'boolean' && u.mustChange !== !!legacy[key].mustChange) {
+            u.mustChange = !!legacy[key].mustChange; changed = true;
+          }
+          if (u.autoProvisioned && !u.statusManual) {
+            const target = inactive ? 'Nonaktif' : 'Aktif';
+            if (u.status !== target) { u.status = target; changed = true; }
+          }
+        }
+        if (!legacy[key]) {
+          legacy[key] = { nip, password: nip, mustChange: true, updatedAt: new Date().toISOString() };
+          legacyChanged = true;
+        }
+      });
+      if (legacyChanged) writeLegacyAuth(legacy);
+      if (changed) H.db.save(true);
+      return changed;
+    },
+    ensureDefaultAdmin() {
+      const users = H.db.collection('users');
+      const activeAdmin = users.find(u => u.status === 'Aktif' && (u.role === 'super_admin' || u.role === 'hr_admin'));
+      if (activeAdmin) return activeAdmin;
+      let u = users.find(x => x.username === 'admin');
+      if (u) {
+        if (u.status !== 'Aktif') { u.status = 'Aktif'; H.db.save(true); }
+        return u;
+      }
+      u = {
+        id: H.uid('usr'), username: 'admin', displayName: 'Administrator',
+        employeeId: '', role: 'super_admin',
+        scope: { divisions: [], locations: [], positions: [] },
+        passwordHash: '', defaultPassword: 'admin123', status: 'Aktif',
+        createdAt: new Date().toISOString(), lastLogin: null, mustChange: false, autoProvisioned: true
+      };
+      users.unshift(u);
+      H.db.save(true);
+      return u;
+    },
+    signInAs(userId) {
+      const u = H.db.find('users', userId);
+      if (!u || u.status !== 'Aktif') return null;
+      session = { userId: u.id, token: H.uid('tok'), loginAt: Date.now(), expiresAt: Date.now() + 8 * 3600000 };
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) { /* abaikan */ }
+      u.lastLogin = new Date().toISOString();
       H.db.save(true);
       return u;
     },
@@ -284,6 +446,10 @@
         if (!s.expiresAt || s.expiresAt < Date.now()) { sessionStorage.removeItem(SESSION_KEY); return null; }
         const u = H.db.find('users', s.userId);
         if (!u || u.status !== 'Aktif') return null;
+        if (u.passwordSource === 'legacy') {
+          const rec = legacyRecord(u.username);
+          if (rec && typeof rec.mustChange === 'boolean') u.mustChange = rec.mustChange;
+        }
         session = s;
         return u;
       } catch (err) { return null; }

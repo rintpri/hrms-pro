@@ -728,6 +728,8 @@ function applySessionUI(){
   return true;
 }
 function logout(){
+  try{ if(window.HRMS && window.HRMS.auth) window.HRMS.auth.logout(); }
+  catch(err){ /* abaikan */ }
   auth.session = null; auth.pending = null; saveSession(null); state.page='dashboard';
   showAuth('login');
   const lf=$('#loginForm'); if(lf) lf.reset(); const cf=$('#changePasswordForm'); if(cf) cf.reset();
@@ -761,6 +763,8 @@ function handleChangePasswordSubmit(form){
   toast('Password berhasil diganti. Selamat datang.', 'success');
 }
 function bootAfterAuth(){
+  try{ if(window.HRMS && typeof window.HRMS.applyMainSession === 'function') window.HRMS.applyMainSession({ silent: true }); }
+  catch(err){ console.warn('Sinkronisasi sesi HRMS gagal:', err); }
   applySessionUI();
   renderAll();
   navigate('dashboard');

@@ -198,16 +198,23 @@
   };
 
   function applyNavVisibility() {
+    const current = H.auth.current();
     document.querySelectorAll('[data-ent-module]').forEach(btn => {
       btn.style.display = H.can(btn.dataset.entModule, 'view') ? '' : 'none';
     });
     document.querySelectorAll('[data-page]').forEach(btn => {
+      if (current && current.role === 'employee') {
+        btn.style.display = btn.dataset.page === 'dashboard' ? '' : 'none';
+        return;
+      }
       const module = LEGACY_MODULE[btn.dataset.page];
       btn.style.display = !module || H.can(module, 'view') ? '' : 'none';
     });
   }
 
-  function showAuth(mode, error) {
+  function showAuth(mode, error, opts) {
+    opts = opts || {};
+    if (mode === 'change' && !H.auth.current()) mode = 'login';
     if (!authOverlay) {
       authOverlay = document.createElement('div');
       authOverlay.id = 'hrmsAuth';
@@ -215,25 +222,62 @@
       document.body.appendChild(authOverlay);
     }
     const setup = mode === 'setup';
+    const change = mode === 'change';
+    const user = H.auth.current();
     const hasSeed = !!(window.HRMS_SEED && window.HRMS_SEED.employees && window.HRMS_SEED.employees.length);
-    authOverlay.innerHTML =
-      '<div class="auth-card"><div class="auth-brand"><div class="auth-logo"><svg class="icon"><use href="#i-spark"/></svg></div>' +
-      '<div><strong>HRM<span>Pro</span></strong><small>ENTERPRISE SUITE</small></div></div>' +
-      '<h2>' + (setup ? 'Buat akun administrator' : 'Masuk ke sistem') + '</h2>' +
-      '<p>' + (setup ? 'Akun pertama memiliki kewenangan penuh. Data disimpan di perangkat ini.' : 'Gunakan akun yang telah terdaftar pada browser ini.') + '</p>' +
-      (error ? '<div class="auth-error">' + esc(error) + '</div>' : '') +
-      '<form id="entAuthForm" class="auth-form">' +
-      '<div class="field"><label>Username</label><input class="input" name="username" autocomplete="username" required minlength="3" /></div>' +
-      '<div class="field"><label>Password</label><input class="input" type="password" name="password" autocomplete="' + (setup ? 'new-password' : 'current-password') + '" required minlength="8" /></div>' +
-      (setup ? '<div class="field"><label>Ulangi Password</label><input class="input" type="password" name="confirm" autocomplete="new-password" required minlength="8" /></div>' : '') +
-      (setup && hasSeed ? '<label class="auth-check"><input type="checkbox" name="seed" checked /> <span>Impor data dari <b>' + esc(window.HRMS_SEED.meta.sourceFile) + '</b> (' + window.HRMS_SEED.meta.employeeCount + ' karyawan)</span></label>' : '') +
-      '<button type="submit" class="btn btn-primary auth-submit">' + (setup ? 'Buat Akun & Masuk' : 'Masuk') + '</button></form>' +
-      '<div class="auth-foot"><svg class="icon"><use href="#i-shield"/></svg><span>' + esc(data.settings.companyName || '') + ' · Akses dibatasi sesuai peran</span></div></div>';
+    let html = '<div class="auth-card"><div class="auth-brand"><div class="auth-logo"><svg class="icon"><use href="#i-spark"/></svg></div>' +
+      '<div><strong>HRM<span>Pro</span></strong><small>ENTERPRISE SUITE</small></div></div>';
+    if (change) {
+      html += '<h2>Ganti Password</h2><p>' +
+        (opts.requireCurrent
+          ? 'Masukkan password saat ini, lalu buat password baru untuk akun Anda.'
+          : 'Password awal Anda adalah NIP. Wajib membuat password baru sebelum masuk ke dashboard.') + '</p>' +
+        (error ? '<div class="auth-error">' + esc(error) + '</div>' : '') +
+        '<form id="entAuthForm" class="auth-form">' +
+        (opts.requireCurrent ? '<div class="field"><label>Password Saat Ini</label><input class="input" type="password" name="currentPassword" autocomplete="current-password" required /></div>' : '') +
+        '<div class="field"><label>Password Baru</label><input class="input" type="password" name="newPassword" autocomplete="new-password" required minlength="6" /></div>' +
+        '<div class="field"><label>Ulangi Password Baru</label><input class="input" type="password" name="confirm" autocomplete="new-password" required minlength="6" /></div>' +
+        '<button type="submit" class="btn btn-primary auth-submit">Simpan Password</button>' +
+        (opts.requireCurrent ? '<button type="button" class="btn btn-ghost btn-sm" id="entAuthCancel" style="margin-top:6px">Batal</button>' : '') +
+        '</form>';
+    } else {
+      html += '<h2>' + (setup ? 'Buat akun administrator' : 'Masuk ke sistem') + '</h2>' +
+        '<p>' + (setup ? 'Akun pertama memiliki kewenangan penuh. Data disimpan di perangkat ini.' : 'Masuk dengan akun yang terdaftar. Karyawan menggunakan NIP sebagai username dan password awal.') + '</p>' +
+        (error ? '<div class="auth-error">' + esc(error) + '</div>' : '') +
+        '<form id="entAuthForm" class="auth-form">' +
+        '<div class="field"><label>Username</label><input class="input" name="username" autocomplete="username" required minlength="' + (setup ? 3 : 1) + '" /></div>' +
+        '<div class="field"><label>Password</label><input class="input" type="password" name="password" autocomplete="' + (setup ? 'new-password' : 'current-password') + '" required minlength="' + (setup ? 8 : 1) + '" /></div>' +
+        (setup ? '<div class="field"><label>Ulangi Password</label><input class="input" type="password" name="confirm" autocomplete="new-password" required minlength="8" /></div>' : '') +
+        (setup && hasSeed ? '<label class="auth-check"><input type="checkbox" name="seed" checked /> <span>Impor data dari <b>' + esc(window.HRMS_SEED.meta.sourceFile) + '</b> (' + window.HRMS_SEED.meta.employeeCount + ' karyawan)</span></label>' : '') +
+        '<button type="submit" class="btn btn-primary auth-submit">' + (setup ? 'Buat Akun & Masuk' : 'Masuk') + '</button></form>';
+    }
+    html += '<div class="auth-foot"><svg class="icon"><use href="#i-shield"/></svg><span>' + esc(data.settings.companyName || '') + ' - Akses dibatasi sesuai peran</span></div></div>';
+    authOverlay.innerHTML = html;
     document.body.classList.add('hrms-locked');
     const form = document.getElementById('entAuthForm');
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const fd = new FormData(form);
+      if (change) {
+        try {
+          const newPass = String(fd.get('newPassword') || '');
+          const confirm = String(fd.get('confirm') || '');
+          if (newPass.length < 6) throw new Error('Password baru minimal 6 karakter.');
+          if (newPass !== confirm) throw new Error('Konfirmasi password tidak cocok.');
+          if (user && newPass.trim().toLowerCase() === String(user.username || '').toLowerCase()) throw new Error('Password baru tidak boleh sama dengan username/NIP.');
+          if (opts.requireCurrent) {
+            const current = String(fd.get('currentPassword') || '');
+            if (!(await H.auth.checkPassword(user, current))) throw new Error('Password saat ini salah.');
+          }
+          await H.auth.setPassword(user.id, newPass);
+          hideAuth();
+          updateIdentity();
+          H.notifications.refresh();
+          if (typeof renderAll === 'function') renderAll();
+          toast('Password berhasil diganti.', 'success');
+        } catch (err) { showAuth('change', err.message, opts); }
+        return;
+      }
       const username = String(fd.get('username') || '');
       const password = String(fd.get('password') || '');
       try {
@@ -242,14 +286,17 @@
           await H.auth.setup(username, password, 'super_admin');
           if (fd.get('seed')) H.applySeed({ resetDemo: true });
         }
-        await H.auth.login(username, password);
+        const loginUser = await H.auth.login(username, password);
+        if (loginUser.mustChange) { showAuth('change', '', { requireCurrent: false }); return; }
         hideAuth();
         updateIdentity();
         H.notifications.refresh();
         if (typeof renderAll === 'function') renderAll();
         toast('Selamat datang di HRM Pro.', 'success');
-      } catch (err) { showAuth(setup, err.message); }
+      } catch (err) { showAuth(mode, err.message, opts); }
     });
+    const cancel = document.getElementById('entAuthCancel');
+    if (cancel) cancel.addEventListener('click', hideAuth);
   }
 
   function hideAuth() {
@@ -258,11 +305,47 @@
     document.body.classList.remove('hrms-locked');
   }
 
+  /* Sinkronkan sesi aplikasi utama dengan akun HRMS agar tidak perlu login dua kali. */
+  H.applyMainSession = function (opts) {
+    opts = opts || {};
+    H.auth.provisionEmployees();
+    if (H.db.collection('users').length) H.auth.ensureDefaultAdmin();
+    let main = null;
+    try {
+      const raw = localStorage.getItem('hrmpro_session_v1');
+      if (raw) main = JSON.parse(raw);
+    } catch (err) { main = null; }
+    if (!main) {
+      if (!H.auth.current()) showAuth(H.auth.isSetup() ? 'login' : 'setup');
+      return false;
+    }
+    let user = null;
+    if (main.role === 'admin') {
+      user = H.db.collection('users').find(u => u.status === 'Aktif' && (u.role === 'super_admin' || u.role === 'hr_admin'));
+      if (!user) user = H.auth.ensureDefaultAdmin();
+    } else if (main.role === 'employee' && main.nip) {
+      const key = String(main.nip).trim().toLowerCase();
+      user = H.db.collection('users').find(u => u.username === key && u.status === 'Aktif');
+    }
+    if (!user) {
+      if (!H.auth.current()) showAuth(H.auth.isSetup() ? 'login' : 'setup');
+      return false;
+    }
+    H.auth.signInAs(user.id);
+    if (user.mustChange) { showAuth('change', '', { requireCurrent: false }); return false; }
+    hideAuth();
+    updateIdentity();
+    H.notifications.refresh();
+    if (!opts.silent && typeof renderAll === 'function') renderAll();
+    return true;
+  };
+
   /* ---------- Sinkronisasi dengan aplikasi lama ---------- */
   function patchLegacy() {
     const originalRenderAll = window.renderAll;
     window.renderAll = function () {
       if (typeof originalRenderAll === 'function') originalRenderAll();
+      H.auth.provisionEmployees();
       if (!H.auth.current()) return;
       H.notifications.refresh();
       updateIdentity();
@@ -289,11 +372,17 @@
   patchLegacy();
   H.ensureData();
   if (H.server && H.server.afterEnsure) H.server.afterEnsure();
+  H.auth.provisionEmployees();
+  if (H.db.collection('users').length) H.auth.ensureDefaultAdmin();
 
   document.addEventListener('click', e => {
     const logout = e.target.closest('[data-ent-action="logout"]');
     if (logout) {
-      H.auth.logout(); showAuth('login'); toast('Anda telah keluar.', 'info');
+      H.auth.logout();
+      if (typeof window.logout === 'function') window.logout();
+      else showAuth('login');
+      hideAuth();
+      toast('Anda telah keluar.', 'info');
       return;
     }
   });
@@ -307,17 +396,30 @@
   });
 
   const restored = H.auth.restore();
-  if (!restored) showAuth(H.auth.isSetup() ? 'login' : 'setup');
-  else {
-    hideAuth();
-    updateIdentity();
-    H.notifications.refresh();
-    if (typeof renderAll === 'function') renderAll();
+  if (restored) {
+    if (restored.mustChange) showAuth('change', '', { requireCurrent: false });
+    else {
+      hideAuth();
+      updateIdentity();
+      H.notifications.refresh();
+      if (typeof renderAll === 'function') renderAll();
+    }
+  } else {
+    H.applyMainSession();
   }
 
-  /* Tombol keluar ditambahkan ke sidebar bila belum ada */
+  /* Tombol ganti password dan keluar ditambahkan ke sidebar bila belum ada */
   const sideFooter = document.querySelector('.sidebar-footer');
   if (sideFooter && !document.getElementById('entLogoutBtn')) {
+    if (!document.getElementById('entChangePasswordBtn')) {
+      const changeBtn = document.createElement('button');
+      changeBtn.id = 'entChangePasswordBtn';
+      changeBtn.className = 'btn btn-ghost btn-sm';
+      changeBtn.style.cssText = 'width:100%;justify-content:center;margin-top:8px';
+      changeBtn.innerHTML = '<svg class="icon"><use href="#i-shield"/></svg> Ganti Password';
+      changeBtn.addEventListener('click', () => showAuth('change', '', { requireCurrent: true }));
+      sideFooter.appendChild(changeBtn);
+    }
     const btn = document.createElement('button');
     btn.id = 'entLogoutBtn';
     btn.className = 'btn btn-ghost btn-sm';

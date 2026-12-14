@@ -257,9 +257,11 @@
       S.notifications = { title: 'Pusat Notifikasi', subtitle: 'Pengingat approval, kontrak, dokumen, training, dan ulang tahun', icon: 'i-bell', tabs: [{ key: 'all', title: 'Semua Notifikasi', custom: 'notifications' }] };
       S.access = { title: 'Akses & Keamanan', subtitle: 'Pengguna, peran, kewenangan, dan jejak audit', icon: 'i-shield', tabs: [
         { key: 'users', title: 'Pengguna', collection: 'users',
+          notice: 'Akun karyawan dibuat otomatis dari data karyawan: username = NIP dan password awal = NIP. Karyawan wajib mengganti password saat pertama masuk. Data karyawan baru atau hasil impor akan disinkronkan otomatis.',
           fields: [f('username', 'Username', 'text', { required: true }), f('displayName', 'Nama Tampilan', 'text'), f('employeeId', 'Karyawan Terkait', 'employee'), f('role', 'Peran', 'select', { options: Object.keys(H.ROLES).map(k => ({ value: k, label: H.ROLES[k] })), required: true }), f('status', 'Status', 'select', { options: ['Aktif', 'Nonaktif'] }), f('scopeText', 'Divisi (pisah koma)', 'text'), f('password', 'Password Baru', 'password'), f('passwordConfirm', 'Ulangi Password', 'password')],
-          columns: [c('username', 'Username'), c('displayName', 'Nama'), c('roleLabel', 'Peran'), c('status', 'Status', 'badge'), c('lastLogin', 'Login Terakhir', 'datetime')],
-          transform: r => Object.assign({ roleLabel: H.ROLES[r.role] || r.role }, r),
+          columns: [c('username', 'Username'), c('displayName', 'Nama'), c('roleLabel', 'Peran'), c('status', 'Status', 'badge'), c('passwordState', 'Status Password'), c('lastLogin', 'Login Terakhir', 'datetime')],
+          transform: r => Object.assign({ roleLabel: H.ROLES[r.role] || r.role, passwordState: H.auth.passwordState ? H.auth.passwordState(r) : '-' }, r),
+          filters: [f('role', 'Peran', 'select', { options: Object.keys(H.ROLES).map(k => ({ value: k, label: H.ROLES[k] })) }), f('status', 'Status', 'select', { options: ['Aktif', 'Nonaktif'] })],
           specialSave: 'user' },
         { key: 'matrix', title: 'Matriks Kewenangan', custom: 'permissionMatrix' },
         { key: 'audit', title: 'Jejak Audit', collection: 'auditLogs', readonly: true,
@@ -343,7 +345,8 @@
       const canDelete = !tab.readonly && H.can(H.ui.state.module, 'delete');
       const filters = tab.filters || [];
 
-      let html = '<div class="card ent-card"><div class="ent-toolbar">';
+      let html = tab.notice ? '<div class="info-banner" style="margin:0 0 14px"><svg class="icon"><use href="#i-info"/></svg><div><strong>Akun otomatis</strong><p>' + H.esc(tab.notice) + '</p></div></div>' : '';
+      html += '<div class="card ent-card"><div class="ent-toolbar">';
       html += '<div class="filter-bar" style="margin:0"><div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input class="input" type="search" data-ent-search="' + key + '" value="' + H.esc(H.ui.state.search[key] || '') + '" placeholder="Cari data..." /></div>';
       filters.forEach(fl => {
         const fk = key + ':' + fl.name;
@@ -363,7 +366,7 @@
       html += '<div class="table-wrap"><table class="table ent-table"><thead><tr>' + columns.map(col => '<th>' + H.esc(col.label) + '</th>').join('') + '<th style="width:150px">Aksi</th></tr></thead><tbody>';
       if (!visible.length) html += '<tr><td colspan="' + (columns.length + 1) + '"><div class="empty-state"><svg class="icon"><use href="#i-info"/></svg><p>Belum ada data pada tabel ini.</p></div></td></tr>';
       visible.forEach(r => {
-        const rec = H.db.find(tab.collection, r.id) || r;
+        const rec = r;
         html += '<tr>' + columns.map(col => '<td>' + H.ui.cell(rec[col.key], col.type) + '</td>').join('') + '<td><div class="row-actions">';
         if (tab.view === 'payslip') html += '<button class="action-btn" data-ent-action="view-payslip" data-id="' + r.id + '" title="Lihat slip"><svg class="icon"><use href="#i-eye"/></svg></button>';
         else if (!tab.readonly) html += '<button class="action-btn" data-ent-action="view" data-id="' + r.id + '" title="Lihat"><svg class="icon"><use href="#i-eye"/></svg></button>';
@@ -411,6 +414,7 @@
       const v = value == null ? '' : value;
       const id = 'entf_' + field.name;
       const req = field.required ? ' required' : '';
+      const ro = field.readonly ? ' readonly' : '';
       let input = '';
       if (field.type === 'textarea') input = '<textarea class="input" id="' + id + '" name="' + field.name + '" rows="3"' + req + '>' + H.esc(v) + '</textarea>';
       else if (field.type === 'select') {
@@ -427,7 +431,7 @@
       else {
         const type = field.type === 'money' || field.type === 'number' ? 'number' : field.type;
         const extra = field.type === 'money' || field.type === 'number' ? ' step="any"' + (field.min != null ? ' min="' + field.min + '"' : '') + (field.max != null ? ' max="' + field.max + '"' : '') : '';
-        input = '<input class="input" type="' + type + '" id="' + id + '" name="' + field.name + '" value="' + H.esc(v) + '"' + req + extra + ' style="width:100%" />';
+        input = '<input class="input" type="' + type + '" id="' + id + '" name="' + field.name + '" value="' + H.esc(v) + '"' + req + extra + ro + ' style="width:100%" />';
       }
       if (field.type === 'checkbox') return '<div class="field full">' + input + '</div>';
       return '<div class="field' + (field.type === 'textarea' ? ' full' : '') + '"><label for="' + id + '">' + H.esc(field.label) + (field.required ? ' *' : '') + '</label>' + input + '</div>';
@@ -442,12 +446,15 @@
       const list = H.ui.tabCollection(tab);
       const rec = id ? list.find(r => r.id === id) : {};
       let body = '<form id="entForm" class="form-grid" data-module="' + moduleKey + '" data-tab="' + tabKey + '" data-id="' + H.esc(id || '') + '">';
+      const linkLocked = tab.specialSave === 'user' && id && rec.employeeId;
+      if (linkLocked) body += '<div class="field full"><div class="info-banner"><svg class="icon"><use href="#i-info"/></svg><div><strong>Akun tersinkron dengan data karyawan.</strong><p>Username mengikuti NIP karyawan dan tidak dapat diubah. Untuk mengganti NIP, perbarui data karyawan terkait.</p></div></div></div>';
       (tab.fields || []).forEach(fl => {
+        const field = (linkLocked && fl.name === 'username') ? Object.assign({}, fl, { readonly: true }) : fl;
         let value = rec[fl.name];
         if (fl.name === 'levelsText' && Array.isArray(rec.levels)) value = rec.levels.map(l => l.role).join(', ');
         if (fl.name === 'scopeText' && rec.scope) value = (rec.scope.divisions || []).join(', ');
         if (value === undefined && fl.type === 'date') value = H.today();
-        body += H.ui.fieldHTML(fl, value);
+        body += H.ui.fieldHTML(field, value);
       });
       if (tab.workflow) body += '<div class="field full"><div class="info-banner"><svg class="icon"><use href="#i-info"/></svg><div><strong>Alur persetujuan aktif.</strong><p>Data baru akan dikirim ke workflow sesuai konfigurasi.</p></div></div></div>';
       body += '</form>';
@@ -481,17 +488,35 @@
       if (tab.specialSave === 'user') {
         const pass = String(fd.get('password') || '');
         const confirm = String(fd.get('passwordConfirm') || '');
+        if (!id && !pass) { toast('Password wajib diisi untuk akun baru.', 'error'); return; }
         if (pass || confirm) {
           if (pass !== confirm) { toast('Konfirmasi password tidak cocok.', 'error'); return; }
-          if (pass.length < 8) { toast('Password minimal 8 karakter.', 'error'); return; }
+          if (pass.length < 6) { toast('Password minimal 6 karakter.', 'error'); return; }
           record.passwordHash = await H.auth.hash(pass);
           if (H.server && H.server.active) record._serverPassword = pass;
         }
+        record.username = String(record.username || '').trim().toLowerCase();
+        if (record.employeeId) {
+          const linked = data.employees.find(e => e.id === record.employeeId);
+          const linkedNip = linked ? String(linked.nip || linked.nik || '').trim() : '';
+          if (linkedNip) record.username = linkedNip.toLowerCase();
+          record.passwordSource = 'legacy';
+        }
+        const duplicate = H.db.collection('users').find(u => u.username === record.username && u.id !== id);
+        if (duplicate) { toast('Username sudah digunakan akun lain.', 'error'); return; }
         delete record.password; delete record.passwordConfirm;
         record.scope = { divisions: String(record.scopeText || '').split(',').map(s => s.trim()).filter(Boolean), locations: [], positions: [] };
         delete record.scopeText;
         if (!record.role) record.role = 'employee';
         if (!id) record.status = record.status || 'Aktif';
+        if (id) record.statusManual = true;
+        if (pass) {
+          delete record.defaultPassword;
+          record.mustChange = false;
+          if (record.passwordSource === 'legacy' || record.employeeId) {
+            H.auth.writeLegacyPassword(record.username, pass, record.nip || '', false);
+          }
+        }
       }
       if (tabKey === 'configs' && record.levelsText != null) {
         record.levels = String(record.levelsText).split(',').map(s => s.trim()).filter(Boolean).map(role => ({ role }));
